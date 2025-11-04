@@ -1,0 +1,89 @@
+import pandas as pd
+import csv
+from datetime import datetime
+
+FILE_NAME = "expenses.csv"
+
+# Create file with headers if it doesn't exist
+try:
+    open(FILE_NAME, "x").write("Date,Category,Amount\n")
+except FileExistsError:
+    pass
+
+def add_expense(budget):
+    date = datetime.now().strftime("%Y-%m-%d")
+    category = input("Enter category (Food/Travel/Utilities/Others): ")
+    
+    try:
+        amount = float(input("Enter amount spent: "))
+    except ValueError:
+        print("Invalid amount! Please enter numbers only.\n")
+        return budget
+
+    with open(FILE_NAME, "a", newline="") as file:
+        writer = csv.writer(file)
+        writer.writerow([date, category, amount])
+    print("Expense added successfully!")
+
+    # Check if budget exceeded
+    df = pd.read_csv(FILE_NAME)
+    total = df["Amount"].sum()
+
+    if total > budget:
+        print(f"⚠️ Warning: You have exceeded your budget of ₹{budget}!")
+        print(f"Current total spending: ₹{total}\n")
+    else:
+        remaining = budget - total
+        print(f"Remaining budget: ₹{remaining}\n")
+    
+    return budget
+
+def show_all():
+    try:
+        df = pd.read_csv(FILE_NAME)
+        print("\nAll Recorded Expenses:\n", df.to_string(index=False))
+    except FileNotFoundError:
+        print("No expense file found.\n")
+
+def show_summary():
+    df = pd.read_csv(FILE_NAME)
+    if df.empty:
+        print("No expenses recorded yet.\n")
+        return
+    summary = df.groupby("Category")["Amount"].sum()
+    print("\nCategory-wise Summary:\n")
+    print(summary)
+    print(f"\nTotal Expenses: ₹{df['Amount'].sum()}")
+
+def main():
+    print("--- Welcome to Expense Tracker ---")
+    while True:
+        try:
+            budget = float(input("Enter your monthly budget (₹): "))
+            break
+        except ValueError:
+            print("Please enter a valid number for budget.")
+
+    while True:
+        print("\n--- Menu ---")
+        print("1. Add New Expense")
+        print("2. Show All Expenses")
+        print("3. Show Monthly Summary")
+        print("4. Exit")
+
+        choice = input("Enter your choice (1-4): ")
+
+        if choice == "1":
+            budget = add_expense(budget)
+        elif choice == "2":
+            show_all()
+        elif choice == "3":
+            show_summary()
+        elif choice == "4":
+            print("Exiting program... Goodbye!")
+            break
+        else:
+            print("Invalid choice. Try again.\n")
+
+if __name__ == "__main__":
+    main()
